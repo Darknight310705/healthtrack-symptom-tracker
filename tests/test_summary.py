@@ -9,6 +9,7 @@ from app.services import (
     MIN_TREND_POINTS,
     TREND_WINDOW,
     classify_trend,
+    most_common_symptom,
     severity_slope_per_day,
 )
 from tests.helpers import assert_validation_error, post_symptom
@@ -87,6 +88,10 @@ def test_trend_direction(severities: list[int], expected: str) -> None:
 
 def test_trend_with_all_points_at_same_instant_is_insufficient() -> None:
     assert classify_trend([(NOW, 1), (NOW, 5), (NOW, 9)], NOW) == "insufficient_data"
+
+
+def test_most_common_symptom_of_no_logs_is_none() -> None:
+    assert most_common_symptom([]) is None
 
 
 # --- GET /api/patients/{id}/summary -----------------------------------------
