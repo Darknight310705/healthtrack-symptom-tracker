@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.constants import SEVERITY_MAX, SEVERITY_MIN
 from app.database import SessionLocal, engine, init_db
 from app.models import SymptomLog
@@ -114,7 +115,7 @@ def main() -> None:
         counts = seed(session)
     for patient_id, count in counts.items():
         print(f"Seeded {count} entries for {patient_id}")
-    print(f"Database: {engine.url.render_as_string(hide_password=True)}")
+    print(f"Database: {get_settings().database_url}")
 
 
 if __name__ == "__main__":
