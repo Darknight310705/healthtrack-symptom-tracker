@@ -1,0 +1,5 @@
+# Runtime dependencies (pinned for reproducible installs)
+fastapi==0.165.2
+pydantic==2.14.4
+sqlalchemy==2.1.10
+uvicorn[standard]==0.55.0

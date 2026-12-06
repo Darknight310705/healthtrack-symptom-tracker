@@ -1,0 +1,30 @@
+# Virtual environments
+venv/
+.venv/
+
+# Python bytecode / caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite*
+
+# Local configuration / secrets
+.env
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Personal notes (not part of the submission)
+demo-notes.md
