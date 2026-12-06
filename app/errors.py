@@ -24,6 +24,7 @@ from app.schemas import (
     ErrorDetail,
     ErrorResponse,
 )
+from app.security import apply_security_headers
 
 logger = logging.getLogger("healthtrack")
 
@@ -93,6 +94,18 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException) -
     return response
 
 
+async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    """Log the full traceback server-side but return only a generic message."""
+    logger.exception("Unhandled error while processing %s %s", request.method, request.url.path)
+    response = error_response(
+        500, "internal_error", "Something went wrong on our side. Please try again later."
+    )
+    # Starlette renders 500s outside the normal middleware stack, so add headers here.
+    apply_security_headers(request, response)
+    return response
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, handle_validation_error)  # type: ignore[arg-type]
     app.add_exception_handler(StarletteHTTPException, handle_http_exception)  # type: ignore[arg-type]
+    app.add_exception_handler(Exception, handle_unexpected_error)
