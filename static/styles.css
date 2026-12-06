@@ -558,6 +558,129 @@ p {
   font-weight: 500;
 }
 
+/* Summary card */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.stat {
+  background: #f8f9fc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.stat--wide {
+  grid-column: span 3;
+}
+
+.stat dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stat dd {
+  margin: var(--space-1) 0 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stat--wide dd {
+  font-size: 1.05rem;
+}
+
+.trend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.trend__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.trend__pill--good {
+  background: var(--mild-soft);
+  color: var(--mild);
+  border-color: #b7dfc8;
+}
+
+.trend__pill--bad {
+  background: var(--severe-soft);
+  color: var(--severe);
+  border-color: #f4b8b1;
+}
+
+.trend__pill--neutral {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: #c9d6f7;
+}
+
+.trend__detail {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+@media (max-width: 560px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .stat--wide {
+    grid-column: auto;
+  }
+
+  /* Compact "label ... value" rows so the card stays short on phones. */
+  .stat:not(.stat--wide) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .stat dd {
+    font-size: 1.1rem;
+  }
+
+  .stat:not(.stat--wide) dd {
+    margin: 0;
+  }
+}
+
+/* Chart */
+
+.chart-wrap {
+  position: relative;
+  height: 280px;
+}
+
+.state--note {
+  background: var(--moderate-soft);
+  color: var(--moderate);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation-duration: 2s;

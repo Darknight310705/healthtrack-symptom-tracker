@@ -59,7 +59,7 @@ def test_missing_static_file_returns_404_envelope(client: TestClient) -> None:
 
 def test_ui_never_uses_inner_html(client: TestClient) -> None:
     """User text must be rendered with textContent to stay XSS-safe."""
-    for module in ("main", "api", "ui", "validation"):
+    for module in ("main", "api", "ui", "validation", "chart"):
         source = client.get(f"/static/js/{module}.js").text
         assert not re.search(r"\.(inner|outer)HTML\s*=", source)
         assert "insertAdjacentHTML(" not in source
@@ -72,3 +72,16 @@ def test_static_text_files_are_valid_utf8() -> None:
     for path in static_dir.rglob("*"):
         if path.suffix in {".html", ".css", ".js"}:
             path.read_bytes().decode("utf-8")  # raises UnicodeDecodeError if not UTF-8
+
+
+def test_chart_js_is_pinned_with_integrity_and_allowed_by_csp(client: TestClient) -> None:
+    source = client.get("/static/js/chart.js").text
+    url = re.search(r'CHART_JS_URL = "([^"]+)"', source)
+    assert url, "chart.js must declare the CDN URL"
+    assert re.search(r"chart\.js@\d+\.\d+\.\d+/", url.group(1)), "version must be exact"
+    assert 'CHART_JS_INTEGRITY = "sha384-' in source
+    csp = client.get("/").headers["content-security-policy"]
+    script_sources = next(d for d in csp.split(";") if d.strip().startswith("script-src")).split()
+    assert any(
+        url.group(1).startswith(src) for src in script_sources[1:] if src.startswith("https")
+    )

@@ -122,6 +122,59 @@
       </div>
 
       <div class="layout__main">
+        <section class="card" aria-labelledby="summary-heading">
+          <div class="card__header">
+            <div>
+              <h2 id="summary-heading" class="card__title">Provider summary</h2>
+              <p class="card__subtitle">Key figures for the selected patient.</p>
+            </div>
+          </div>
+          <div id="summary-status" class="state state--empty" role="status">
+            <p>Select a patient to see their summary.</p>
+          </div>
+          <dl id="summary-stats" class="stats" hidden>
+            <div class="stat">
+              <dt>Entries</dt>
+              <dd id="stat-count"></dd>
+            </div>
+            <div class="stat">
+              <dt>Average severity</dt>
+              <dd id="stat-average"></dd>
+            </div>
+            <div class="stat">
+              <dt>Highest severity</dt>
+              <dd id="stat-max"></dd>
+            </div>
+            <div class="stat stat--wide">
+              <dt>Most common symptom</dt>
+              <dd id="stat-common"></dd>
+            </div>
+            <div class="stat stat--wide">
+              <dt>Trend (last 14 days)</dt>
+              <dd id="stat-trend"></dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card" aria-labelledby="chart-heading">
+          <div class="card__header">
+            <div>
+              <h2 id="chart-heading" class="card__title">Severity over time</h2>
+              <p class="card__subtitle">Hover or tap a point for details.</p>
+            </div>
+          </div>
+          <div id="chart-status" class="state state--empty" role="status">
+            <p>Select a patient to see their severity trend.</p>
+          </div>
+          <div id="chart-wrap" class="chart-wrap" hidden>
+            <canvas
+              id="severity-chart"
+              role="img"
+              aria-label="Line chart of symptom severity over time. The same data is listed in the history table."
+            ></canvas>
+          </div>
+        </section>
+
         <section class="card" aria-labelledby="history-heading">
           <div class="card__header">
             <div>

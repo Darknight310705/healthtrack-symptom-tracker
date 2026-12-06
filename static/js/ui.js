@@ -18,8 +18,9 @@ const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 
-export function formatDateTime(isoString) {
-  return dateTimeFormat.format(new Date(isoString));
+/** Format an ISO string or epoch milliseconds as a readable local date and time. */
+export function formatDateTime(value) {
+  return dateTimeFormat.format(new Date(value));
 }
 
 function el(tag, { className, text } = {}) {
@@ -198,4 +199,80 @@ export function renderHistoryError(message, { onRetry } = {}) {
   }
   status.replaceChildren(...children);
   byId("history-table-wrap").hidden = true;
+}
+
+/* ---------- Summary card ---------- */
+
+const TREND_TEXT = {
+  improving: {
+    icon: "↓",
+    label: "Improving",
+    detail: "Severity has been going down.",
+    tone: "good",
+  },
+  worsening: {
+    icon: "↑",
+    label: "Worsening",
+    detail: "Severity has been going up.",
+    tone: "bad",
+  },
+  stable: {
+    icon: "→",
+    label: "Stable",
+    detail: "Severity has stayed about the same.",
+    tone: "neutral",
+  },
+  insufficient_data: {
+    icon: "…",
+    label: "Not enough data",
+    detail: "Needs at least 3 entries in the last 14 days.",
+    tone: "neutral",
+  },
+};
+
+function setSummaryStatus(variant, children) {
+  const status = byId("summary-status");
+  status.className = `state state--${variant}`;
+  status.replaceChildren(...children);
+  byId("summary-stats").hidden = true;
+}
+
+export function renderSummaryLoading() {
+  const spinner = el("span", { className: "spinner" });
+  spinner.setAttribute("aria-hidden", "true");
+  setSummaryStatus("loading", [spinner, document.createTextNode("Loading summary…")]);
+}
+
+export function renderSummaryError(message, { onRetry } = {}) {
+  const children = [el("p", { text: `Couldn't load the summary. ${message}` })];
+  if (onRetry) {
+    children.push(retryButton(onRetry));
+  }
+  setSummaryStatus("error", children);
+}
+
+export function renderSummary(summary) {
+  if (summary.count === 0) {
+    setSummaryStatus("empty", [el("p", { text: "No data yet. Log a symptom to build a summary." })]);
+    return;
+  }
+
+  byId("stat-count").textContent = String(summary.count);
+  byId("stat-average").textContent = `${summary.average_severity.toFixed(1)} / 10`;
+  byId("stat-max").textContent = `${summary.max_severity} / 10`;
+  byId("stat-common").textContent = summary.most_common_symptom;
+
+  const trend = TREND_TEXT[summary.trend] ?? TREND_TEXT.insufficient_data;
+  const pill = el("span", { className: `trend__pill trend__pill--${trend.tone}` });
+  const icon = el("span", { text: trend.icon });
+  icon.setAttribute("aria-hidden", "true");
+  pill.append(icon, el("span", { text: trend.label }));
+  const wrapper = el("span", { className: "trend" });
+  wrapper.append(pill, el("span", { className: "trend__detail", text: trend.detail }));
+  byId("stat-trend").replaceChildren(wrapper);
+
+  const status = byId("summary-status");
+  status.className = "state";
+  status.replaceChildren();
+  byId("summary-stats").hidden = false;
 }

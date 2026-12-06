@@ -1,6 +1,7 @@
 // Entry point: wires DOM events to the API and rendering modules.
 
 import * as api from "./api.js";
+import { renderSeverityChart, showChartMessage } from "./chart.js";
 import * as ui from "./ui.js";
 import {
   MAX_SYMPTOM_LENGTH,
@@ -43,19 +44,33 @@ function recallPatient() {
 
 /* ---------- Loading data ---------- */
 
-async function loadHistory() {
+/** Load history (table + chart) and the summary for the current patient in parallel. */
+async function loadPatientData() {
   const patientId = state.patientId;
   const token = ++state.loadToken;
   ui.renderHistoryLoading(patientId);
-  try {
-    const history = await api.fetchHistory(patientId, state.order);
-    if (token === state.loadToken) {
-      ui.renderHistory(patientId, history.items);
-    }
-  } catch (error) {
-    if (token === state.loadToken) {
-      ui.renderHistoryError(error.message, { onRetry: loadHistory });
-    }
+  ui.renderSummaryLoading();
+
+  const [history, summary] = await Promise.allSettled([
+    api.fetchHistory(patientId, state.order),
+    api.fetchSummary(patientId),
+  ]);
+  if (token !== state.loadToken) {
+    return; // the user switched patient or order while we were waiting
+  }
+
+  if (history.status === "fulfilled") {
+    ui.renderHistory(patientId, history.value.items);
+    renderSeverityChart(history.value.items);
+  } else {
+    ui.renderHistoryError(history.reason.message, { onRetry: loadPatientData });
+    showChartMessage("The chart will appear once the history loads.");
+  }
+
+  if (summary.status === "fulfilled") {
+    ui.renderSummary(summary.value);
+  } else {
+    ui.renderSummaryError(summary.reason.message, { onRetry: loadPatientData });
   }
 }
 
@@ -63,7 +78,7 @@ function selectPatient(patientId) {
   state.patientId = patientId;
   $("patient-id").value = patientId;
   rememberPatient(patientId);
-  return loadHistory();
+  return loadPatientData();
 }
 
 /* ---------- Symptom form ---------- */
@@ -188,7 +203,7 @@ function init() {
   $("order").addEventListener("change", (event) => {
     state.order = event.target.value;
     if (state.patientId) {
-      loadHistory();
+      loadPatientData();
     }
   });
 
