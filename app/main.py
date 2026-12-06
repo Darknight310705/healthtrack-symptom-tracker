@@ -1,10 +1,13 @@
 """Application factory: wires routers, exception handlers and startup."""
 
-import logging
+import mimetypes
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import RequestResponseEndpoint
 
 from app.api import health, symptoms
@@ -12,7 +15,11 @@ from app.database import init_db
 from app.errors import register_exception_handlers
 from app.security import apply_security_headers
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+
+# Some Windows registries map .js to text/plain; with `nosniff` the browser
+# would then refuse to run our ES modules, so register the correct type.
+mimetypes.add_type("text/javascript", ".js")
 
 
 def create_app(*, create_tables: bool = True) -> FastAPI:
@@ -45,6 +52,12 @@ def create_app(*, create_tables: bool = True) -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(symptoms.router)
+
+    @app.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
 
 

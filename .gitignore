@@ -28,3 +28,6 @@ htmlcov/
 
 # Personal notes (not part of the submission)
 demo-notes.md
+
+# Local tool configuration
+.claude/

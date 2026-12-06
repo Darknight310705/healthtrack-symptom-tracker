@@ -1,0 +1,167 @@
+// DOM rendering helpers. User-supplied text is only ever inserted with
+// textContent (never innerHTML), so symptom descriptions cannot inject markup.
+
+import { severityBand } from "./validation.js";
+
+const byId = (id) => document.getElementById(id);
+
+// Server field name -> [input id, error element id]
+const FIELD_ELEMENTS = {
+  patient_id: ["patient-id", "patient-id-error"],
+  symptom: ["symptom", "symptom-error"],
+  severity: ["severity", "severity-error"],
+  timestamp: ["timestamp", "timestamp-error"],
+};
+
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+export function formatDateTime(isoString) {
+  return dateTimeFormat.format(new Date(isoString));
+}
+
+function el(tag, { className, text } = {}) {
+  const node = document.createElement(tag);
+  if (className) {
+    node.className = className;
+  }
+  if (text !== undefined) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/* ---------- Field errors ---------- */
+
+export function showFieldError(field, message) {
+  const ids = FIELD_ELEMENTS[field];
+  if (!ids) {
+    return false;
+  }
+  const [inputId, errorId] = ids;
+  byId(inputId).setAttribute("aria-invalid", "true");
+  const errorNode = byId(errorId);
+  errorNode.textContent = message;
+  errorNode.hidden = false;
+  return true;
+}
+
+export function clearFieldError(field) {
+  const [inputId, errorId] = FIELD_ELEMENTS[field];
+  byId(inputId).removeAttribute("aria-invalid");
+  const errorNode = byId(errorId);
+  errorNode.textContent = "";
+  errorNode.hidden = true;
+}
+
+export function clearAllFieldErrors() {
+  Object.keys(FIELD_ELEMENTS).forEach(clearFieldError);
+}
+
+/** Show several field errors and move focus to the first invalid input. */
+export function showFieldErrors(errors) {
+  const unmatched = [];
+  let firstInput = null;
+  for (const [field, message] of Object.entries(errors)) {
+    if (showFieldError(field, message)) {
+      firstInput ??= byId(FIELD_ELEMENTS[field][0]);
+    } else {
+      unmatched.push(message);
+    }
+  }
+  firstInput?.focus();
+  return unmatched;
+}
+
+/* ---------- Form status ---------- */
+
+export function showFormError(message) {
+  const box = byId("form-status");
+  box.replaceChildren(el("p", { text: message }));
+  box.hidden = false;
+}
+
+export function hideFormError() {
+  const box = byId("form-status");
+  box.replaceChildren();
+  box.hidden = true;
+}
+
+let toastTimer = null;
+
+export function showToast(message) {
+  const toast = byId("toast");
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 4000);
+}
+
+/* ---------- Symptom form widgets ---------- */
+
+export function updateCharCounter(length, max) {
+  const counter = byId("symptom-counter");
+  counter.textContent = `${length} / ${max}`;
+  counter.classList.toggle("counter--near-limit", length >= max * 0.9);
+}
+
+export function updateSeverityReadout(severity) {
+  const band = severityBand(severity);
+  byId("severity-value").textContent = String(severity);
+  byId("severity-band").textContent = band.label;
+  byId("severity").setAttribute("aria-valuetext", `${severity} out of 10, ${band.label}`);
+}
+
+/* ---------- History table ---------- */
+
+function severityBadge(severity) {
+  const band = severityBand(severity);
+  const badge = el("span", { className: `badge badge--${band.level}` });
+  badge.append(el("span", { text: String(severity) }), el("span", { className: "badge__label", text: band.label }));
+  return badge;
+}
+
+export function renderHistory(patientId, items) {
+  const meta = byId("history-meta");
+  const status = byId("history-status");
+  const wrap = byId("history-table-wrap");
+  const body = byId("history-body");
+
+  const noun = items.length === 1 ? "entry" : "entries";
+  meta.textContent = `Patient ${patientId} · ${items.length} ${noun}`;
+
+  if (items.length === 0) {
+    status.className = "state state--empty";
+    status.replaceChildren(el("p", { text: "No symptoms logged yet for this patient." }));
+    wrap.hidden = true;
+    body.replaceChildren();
+    return;
+  }
+
+  status.className = "state";
+  status.replaceChildren();
+  const rows = items.map((item) => {
+    const row = document.createElement("tr");
+    const when = el("td", { className: "cell-when" });
+    const time = el("time", { text: formatDateTime(item.timestamp) });
+    time.dateTime = item.timestamp;
+    when.append(time);
+    const severity = el("td");
+    severity.append(severityBadge(item.severity));
+    row.append(when, el("td", { className: "cell-symptom", text: item.symptom }), severity);
+    return row;
+  });
+  body.replaceChildren(...rows);
+  wrap.hidden = false;
+}
+
+export function renderHistoryError(message) {
+  const status = byId("history-status");
+  status.className = "state state--error";
+  status.replaceChildren(el("p", { text: message }));
+  byId("history-table-wrap").hidden = true;
+}
