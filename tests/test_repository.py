@@ -35,3 +35,26 @@ def test_db_constraint_rejects_invalid_severity_even_without_api_validation(
 
     # The failed transaction was rolled back and the session is usable again.
     assert db_session.scalar(select(func.count()).select_from(SymptomLog)) == 0
+
+
+def test_list_by_patient_sorts_in_sql_with_id_tie_breaker(db_session: Session) -> None:
+    later = repository.add_symptom_log(
+        db_session, patient_id="p1", symptom="b", severity=2, timestamp=T0.replace(hour=13)
+    )
+    first_tie = repository.add_symptom_log(
+        db_session, patient_id="p1", symptom="a1", severity=2, timestamp=T0
+    )
+    second_tie = repository.add_symptom_log(
+        db_session, patient_id="p1", symptom="a2", severity=2, timestamp=T0
+    )
+    repository.add_symptom_log(db_session, patient_id="p2", symptom="x", severity=2, timestamp=T0)
+
+    ascending = repository.list_by_patient(db_session, "p1")
+    descending = repository.list_by_patient(db_session, "p1", order="desc")
+
+    assert [log.id for log in ascending] == [first_tie.id, second_tie.id, later.id]
+    assert [log.id for log in descending] == [later.id, second_tie.id, first_tie.id]
+
+
+def test_list_by_patient_returns_empty_list_for_unknown_patient(db_session: Session) -> None:
+    assert repository.list_by_patient(db_session, "nobody") == []

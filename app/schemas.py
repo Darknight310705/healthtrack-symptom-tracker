@@ -138,6 +138,14 @@ class SymptomLogRead(BaseModel):
     created_at: datetime
 
 
+class SymptomHistory(BaseModel):
+    """All symptom logs for one patient, in the requested order."""
+
+    patient_id: str
+    count: int
+    items: list[SymptomLogRead]
+
+
 class ErrorDetail(BaseModel):
     """One problem with the request, tied to a field where possible."""
 
