@@ -146,6 +146,25 @@ class SymptomHistory(BaseModel):
     items: list[SymptomLogRead]
 
 
+class SymptomSummary(BaseModel):
+    """Provider-facing insights for one patient."""
+
+    patient_id: str
+    count: int
+    average_severity: float | None = Field(description="Mean severity, 1 decimal place.")
+    max_severity: int | None
+    latest_entry: SymptomLogRead | None
+    most_common_symptom: str | None = Field(
+        description="Most frequently logged symptom (case- and whitespace-insensitive)."
+    )
+    trend: Trend = Field(
+        description=(
+            "Direction of severity over the last 14 days from a least-squares fit; "
+            "needs at least 3 entries in that window."
+        )
+    )
+
+
 class ErrorDetail(BaseModel):
     """One problem with the request, tied to a field where possible."""
 

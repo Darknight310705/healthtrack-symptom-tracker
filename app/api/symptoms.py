@@ -14,6 +14,7 @@ from app.schemas import (
     SymptomHistory,
     SymptomLogCreate,
     SymptomLogRead,
+    SymptomSummary,
 )
 
 router = APIRouter(prefix="/api", tags=["symptoms"])
@@ -64,3 +65,13 @@ def list_patient_symptoms(
     ] = "asc",
 ) -> SymptomHistory:
     return services.get_patient_history(db, patient_id, order)
+
+
+@router.get(
+    "/patients/{patient_id}/summary",
+    response_model=SymptomSummary,
+    responses=VALIDATION_ERROR_RESPONSE,
+    summary="Summarise a patient's symptoms for providers",
+)
+def get_patient_summary(patient_id: PatientIdPath, db: DbSession) -> SymptomSummary:
+    return services.get_patient_summary(db, patient_id)
