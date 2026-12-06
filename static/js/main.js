@@ -17,6 +17,8 @@ const state = {
   order: "asc",
   isSubmitting: false,
   timestampEdited: false,
+  // Incremented on every load so a slow, stale response can't overwrite a newer one.
+  loadToken: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -43,11 +45,17 @@ function recallPatient() {
 
 async function loadHistory() {
   const patientId = state.patientId;
+  const token = ++state.loadToken;
+  ui.renderHistoryLoading(patientId);
   try {
     const history = await api.fetchHistory(patientId, state.order);
-    ui.renderHistory(patientId, history.items);
+    if (token === state.loadToken) {
+      ui.renderHistory(patientId, history.items);
+    }
   } catch (error) {
-    ui.renderHistoryError(error.message);
+    if (token === state.loadToken) {
+      ui.renderHistoryError(error.message, { onRetry: loadHistory });
+    }
   }
 }
 
@@ -91,31 +99,42 @@ function buildPayload(values) {
   return payload;
 }
 
+function showSubmitError(error, payload) {
+  if (error.kind === "validation") {
+    const errors = Object.fromEntries(error.details.map((d) => [d.field, d.message]));
+    const unmatched = ui.showFieldErrors(errors);
+    ui.showFormError(unmatched.length ? unmatched.join(" ") : error.message);
+    return;
+  }
+  // Network/timeout/server problems: keep the user's input and offer to resend
+  // exactly the same payload.
+  const onRetry = error.retryable ? () => submitPayload(payload) : undefined;
+  ui.showFormError(error.message, { onRetry });
+}
+
 async function submitPayload(payload) {
+  if (state.isSubmitting) {
+    return;
+  }
   state.isSubmitting = true;
-  $("submit-button").disabled = true;
+  ui.setSubmitting(true);
   ui.hideFormError();
+  ui.clearAllFieldErrors();
   try {
     await api.submitSymptom(payload);
-    ui.showToast("Symptom saved.");
-    $("symptom").value = "";
-    ui.updateCharCounter(0, MAX_SYMPTOM_LENGTH);
-    resetTimestamp();
-    await selectPatient(payload.patient_id);
   } catch (error) {
-    if (error.status === 422) {
-      const errors = Object.fromEntries(error.details.map((d) => [d.field, d.message]));
-      const unmatched = ui.showFieldErrors(errors);
-      if (unmatched.length) {
-        ui.showFormError(unmatched.join(" "));
-      }
-    } else {
-      ui.showFormError(error.message);
-    }
+    showSubmitError(error, payload);
+    return;
   } finally {
     state.isSubmitting = false;
-    $("submit-button").disabled = false;
+    ui.setSubmitting(false);
   }
+
+  ui.showToast(`Symptom saved for ${payload.patient_id}.`);
+  $("symptom").value = "";
+  ui.updateCharCounter(0, MAX_SYMPTOM_LENGTH);
+  resetTimestamp();
+  await selectPatient(payload.patient_id);
 }
 
 function onSymptomSubmit(event) {
@@ -173,6 +192,8 @@ function init() {
     }
   });
 
+  // Browsers may restore form values on reload; start from what is on screen.
+  state.order = $("order").value;
   ui.updateSeverityReadout(Number($("severity").value));
   ui.updateCharCounter(0, MAX_SYMPTOM_LENGTH);
   resetTimestamp();

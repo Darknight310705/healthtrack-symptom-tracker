@@ -1,6 +1,7 @@
 """The single-page front end is served by FastAPI from the same origin."""
 
 import re
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -63,3 +64,11 @@ def test_ui_never_uses_inner_html(client: TestClient) -> None:
         assert not re.search(r"\.(inner|outer)HTML\s*=", source)
         assert "insertAdjacentHTML(" not in source
         assert "document.write(" not in source
+
+
+def test_static_text_files_are_valid_utf8() -> None:
+    """Guard against editors saving in a legacy code page (e.g. cp1252 on Windows)."""
+    static_dir = Path(__file__).resolve().parent.parent / "static"
+    for path in static_dir.rglob("*"):
+        if path.suffix in {".html", ".css", ".js"}:
+            path.read_bytes().decode("utf-8")  # raises UnicodeDecodeError if not UTF-8

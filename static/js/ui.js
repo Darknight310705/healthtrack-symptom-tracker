@@ -77,9 +77,21 @@ export function showFieldErrors(errors) {
 
 /* ---------- Form status ---------- */
 
-export function showFormError(message) {
+function retryButton(onRetry, label = "Retry") {
+  const button = el("button", { className: "btn btn--secondary btn--small", text: label });
+  button.type = "button";
+  button.addEventListener("click", onRetry, { once: true });
+  return button;
+}
+
+/** Show a form-level error; with `onRetry`, add a Retry button that re-sends the request. */
+export function showFormError(message, { onRetry } = {}) {
   const box = byId("form-status");
-  box.replaceChildren(el("p", { text: message }));
+  const children = [el("p", { text: message })];
+  if (onRetry) {
+    children.push(retryButton(onRetry));
+  }
+  box.replaceChildren(...children);
   box.hidden = false;
 }
 
@@ -102,6 +114,14 @@ export function showToast(message) {
 }
 
 /* ---------- Symptom form widgets ---------- */
+
+export function setSubmitting(isSubmitting) {
+  const button = byId("submit-button");
+  button.disabled = isSubmitting;
+  button.classList.toggle("is-busy", isSubmitting);
+  button.setAttribute("aria-busy", String(isSubmitting));
+  button.querySelector(".btn__label").textContent = isSubmitting ? "Saving…" : "Save symptom";
+}
 
 export function updateCharCounter(length, max) {
   const counter = byId("symptom-counter");
@@ -159,9 +179,23 @@ export function renderHistory(patientId, items) {
   wrap.hidden = false;
 }
 
-export function renderHistoryError(message) {
+export function renderHistoryLoading(patientId) {
+  const status = byId("history-status");
+  byId("history-meta").textContent = `Patient ${patientId}`;
+  status.className = "state state--loading";
+  const spinner = el("span", { className: "spinner" });
+  spinner.setAttribute("aria-hidden", "true");
+  status.replaceChildren(spinner, document.createTextNode("Loading history…"));
+  byId("history-table-wrap").hidden = true;
+}
+
+export function renderHistoryError(message, { onRetry } = {}) {
   const status = byId("history-status");
   status.className = "state state--error";
-  status.replaceChildren(el("p", { text: message }));
+  const children = [el("p", { text: `Couldn't load the history. ${message}` })];
+  if (onRetry) {
+    children.push(retryButton(onRetry));
+  }
+  status.replaceChildren(...children);
   byId("history-table-wrap").hidden = true;
 }
