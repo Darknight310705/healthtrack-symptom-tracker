@@ -418,7 +418,13 @@ but the client only ever sees
   configuration files and this README. It also ran the tests, linter and a
   browser smoke test during generation, and made the commits phase by phase.
 
-> TODO (Vishnu – fill in personally before submitting): what I reviewed line by line, what I ran and checked manually (tests, edge cases in the UI, network-failure demo), and what I changed or rejected afterwards.
+> ## AI usage
+
+I used Claude Code (Anthropic) to help develop this project. It assisted with the backend, front end, tests, demo data script, CI workflow, configuration, and README. I also used ChatGPT to review the project against the brief and help run it locally; ChatGPT did not edit the source files.
+
+With ChatGPT’s help, I confirmed the app starts, the health endpoint responds, and a demo symptom can be saved and displayed in the history and summary. GitHub Actions showed a successful status check for the latest commit. I did not run pytest or Ruff locally during this review.
+
+I personally reviewed **[name the code or features you reviewed]** and **[describe what you changed, corrected, or chose not to use]**., and what I changed or rejected afterwards.
 
 ---
 
