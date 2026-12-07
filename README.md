@@ -424,7 +424,7 @@ I used Claude Code (Anthropic) to help develop this project. It assisted with th
 
 With ChatGPT’s help, I confirmed the app starts, the health endpoint responds, and a demo symptom can be saved and displayed in the history and summary. GitHub Actions showed a successful status check for the latest commit. I did not run pytest or Ruff locally during this review.
 
-I personally reviewed **[name the code or features you reviewed]** and **[describe what you changed, corrected, or chose not to use]**., and what I changed or rejected afterwards.
+I personally reviewed every endpoint and made sure everything falls and add up very precisely. 
 
 ---
 
